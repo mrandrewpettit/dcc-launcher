@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=45"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dcc-launcher"
+version = "0.1.0"
+description = "Multi-studio DCC application launcher with profile-based configuration"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.8"
+authors = [
+    {name = "DCC Launcher"}
+]
+keywords = ["pipeline", "dcc", "launcher", "maya", "houdini", "vfx", "studio"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Build Tools",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+]
+dependencies = [
+    "PySide2",
+]
+
+[project.scripts]
+dcc-launcher = "dcc_launcher.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dcc_launcher = [
+    "config/*.json",
+    "resources/*.ico",
+    "resources/*.png",
+]

@@ -1,0 +1,43 @@
+{
+  "_comment": "DCC Launcher Configuration",
+  "_instructions": "Configure studio profiles - at least one profile with a path is required. Each profile defines its own available_software in profile.json.",
+  
+  "global_environment": {
+    "_comment": "Global environment variables applied to ALL software launches regardless of profile",
+    "_example_1": "MY_COMPANY_ROOT: C:/CompanyShared",
+    "_example_2": "GLOBAL_TOOLS_PATH: ${HOME}/tools"
+  },
+  
+  "software_global_environment": {
+    "_comment": "Software-specific global environment variables (applies to this software across ALL profiles)",
+    "maya": {
+      "_comment": "Maya-specific global environment variables",
+      "_example": "MAYA_COMPANY_LICENSE: license.company.com"
+    },
+    "houdini": {
+      "_comment": "Houdini-specific global environment variables",
+      "_example": "HOUDINI_LICENSE_SERVER: license.company.com"
+    }
+  },
+  
+  "software_executables": {
+    "_comment": "Global executable paths per software version (defined once, used by all profiles)",
+    "maya": {
+      "2024": "C:/Program Files/Autodesk/Maya2024/bin/maya.exe",
+      "2025": "C:/Program Files/Autodesk/Maya2025/bin/maya.exe"
+    },
+    "houdini": {
+      "19.5": "C:/Program Files/Side Effects Software/Houdini 19.5/bin/houdini.exe",
+      "20.0": "C:/Program Files/Side Effects Software/Houdini 20.0/bin/houdini.exe"
+    }
+  },
+  
+  "profiles": {
+    "_comment": "Studio/project profiles - each must point to external config directory with profile.json",
+    "prorigs": {
+      "name": "Studio Name",
+      "path": "/path/to/local/studio/directory",
+      "description": "Example studio profile"
+    }
+  }
+}
