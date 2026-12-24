@@ -10,7 +10,7 @@ Launch Maya, Substance 3D Painter, and other DCC apps with custom environment co
 - **Multi-Client** - Switch between studio/freelance configurations
 - **Per-Project Environments** - Override variables per show/project
 - **5-Tier Environment System** - Global → Software → Version → Client → Project
-- **Path Variables** - `${CLIENT_DIR}`, `${PROJECT_DIR}`, `${DCC_TOOLS_DIR}`, `${USDKIT_DIR}`, `${TOOLS_DIR}`, `${HOME}`
+- **Path Variables** - `${CLIENT_DIR}`, `${PROJECT_DIR}`, `${DCC_TOOLS_DIR}`, `${USDKIT_DIR}`, `${HOME}`
 - **Simple Configuration** - JSON files, no code changes needed
 
 ## Installation
@@ -138,7 +138,6 @@ Variables merge in order (later overrides earlier):
 - `${PROJECT_DIR}` - `<client_parent>/projects/<project_name>`
 - `${DCC_TOOLS_DIR}` - `dcc_tools` clone root from `config.json`
 - `${USDKIT_DIR}` - `usdkit` clone root from `config.json`
-- `${TOOLS_DIR}` - Global launcher tools directory (`<launcher_root>/tools`)
 - `${HOME}` - User home directory
 - `$ENV_VAR` - System environment variables
 
@@ -157,17 +156,19 @@ Every launch also sets:
 
 Launch is refused until both tool clone roots exist on disk. ProRigs Maya also requires the LookDevStage2.0 root. Painter ignores that root. A missing Glyph root never blocks Launch. The launcher window still opens when a path is missing so `config.json` can be edited.
 
-### Opting Into Global Tools
+### Opting Into Shared Tools
 
-Clients opt into the shared tools by adding clone-root paths to their environment blocks. `${TOOLS_DIR}` still resolves to `<launcher_root>/tools` so current clients keep launching:
+Clients opt into the shared tools by adding clone-root paths to their environment blocks:
 
 ```json
 {
   "additional_environment": {
-    "PYTHONPATH": "${TOOLS_DIR}/python;${CLIENT_DIR}/python"
+    "PYTHONPATH": "${DCC_TOOLS_DIR}/python;${CLIENT_DIR}/python"
   }
 }
 ```
+
+A usdkit Maya module client can set `"MAYA_MODULE_PATH": "${USDKIT_DIR}"`.
 
 ## Examples
 
@@ -281,19 +282,13 @@ dcc_launcher/
 ├── docs/
 │   ├── QUICK_START.md               # Quick start guide
 │   └── STUDIO_CLIENT_TEMPLATE.md    # Full template
-├── tools/                           # Global DCC tools clients can opt into (untracked; see Shared Tools)
 ├── config.json                      # Auto-created on first run
 └── pyproject.toml
 ```
 
 ## Shared Tools
 
-Record the `dcc_tools` and `usdkit` clone roots in machine-local `config.json`. `${TOOLS_DIR}` still resolves to `<launcher_root>/tools`, which is not tracked here. Until those junctions are retired, current clients keep launching if the junctions exist:
-
-```powershell
-New-Item -ItemType Junction -Path tools\python -Target <dcc-tools clone>\python
-New-Item -ItemType Junction -Path tools\usdkit -Target <usdkit clone>
-```
+Record the `dcc_tools` and `usdkit` clone roots in machine-local `config.json`. Clients opt in with `${DCC_TOOLS_DIR}` and `${USDKIT_DIR}`. Launch is refused until both clone roots exist on disk.
 
 - [dcc-tools](https://github.com/mrandrewpettit/dcc-tools): pipeline-agnostic Python helpers (`dcc_tools`)
 - [usdkit](https://github.com/mrandrewpettit/usdkit): USD asset toolkit packaged as a Maya module

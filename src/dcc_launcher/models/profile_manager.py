@@ -29,11 +29,9 @@ from dcc_launcher.constants import (
     VAR_DCC_TOOLS_DIR,
     VAR_HOME,
     VAR_PROJECT_DIR,
-    VAR_TOOLS_DIR,
     VAR_USDKIT_DIR,
     ENV_PROJECT_DIR,
     PROJECTS_FOLDER_NAME,
-    get_tools_dir,
 )
 
 
@@ -303,7 +301,6 @@ class ProfileManager:
         Supports:
         - ${PROJECT_DIR}: Selected project directory path
         - ${CLIENT_DIR}: Client directory path
-        - ${TOOLS_DIR}: Global launcher tools directory
         - ${DCC_TOOLS_DIR}: dcc_tools clone root
         - ${USDKIT_DIR}: usdkit clone root
         - ${HOME}: User home directory
@@ -325,7 +322,6 @@ class ProfileManager:
         replacements = {
             VAR_PROJECT_DIR: project_dir,
             VAR_CLIENT_DIR: client_dir,
-            VAR_TOOLS_DIR: get_tools_dir(),
             VAR_DCC_TOOLS_DIR: dcc_tools_dir,
             VAR_USDKIT_DIR: usdkit_dir,
             VAR_HOME: Path.home(),

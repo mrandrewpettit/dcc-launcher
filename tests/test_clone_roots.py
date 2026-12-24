@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from dcc_launcher.constants import get_template_config_path, get_tools_dir
+from dcc_launcher.constants import get_template_config_path
 from dcc_launcher.models.launcher_model import LauncherModel
 from dcc_launcher.utils.config_loader import ConfigLoader
 
@@ -15,7 +15,7 @@ def _write_client(client_dir: Path, software: str = "Maya") -> None:
             {
                 "available_software": {software: {"versions": ["2026"]}},
                 "additional_environment": {
-                    "PYTHONPATH": "${TOOLS_DIR}/python;${CLIENT_DIR}/python"
+                    "PYTHONPATH": "${DCC_TOOLS_DIR}/python;${CLIENT_DIR}/python"
                 },
                 "projects": {"prorigs": {"name": "prorigs"}},
             }
@@ -314,28 +314,146 @@ def test_launch_omits_lookdev_and_glyph_env_when_roots_are_missing(tmp_path):
     assert "GLYPH_DIR" not in env_vars
 
 
-def test_tools_dir_still_resolves_for_current_clients(tmp_path):
+def test_randybishop_pythonpath_resolves_dcc_tools_dir(tmp_path):
     dcc_tools = tmp_path / "dcc-tools"
     usdkit = tmp_path / "usdkit"
     dcc_tools.mkdir()
     usdkit.mkdir()
-    config_path = _write_config(
-        tmp_path,
-        {
-            "dcc_tools": str(dcc_tools),
-            "usdkit": str(usdkit),
-            "LookDevStage2.0": "",
-            "Glyph": "",
-        },
-        client_id="RandyBishop",
+    client_dir = tmp_path / "client"
+    client_dir.mkdir()
+    (client_dir / "client.json").write_text(
+        json.dumps(
+            {
+                "available_software": {"Maya": {"versions": ["2026"]}},
+                "additional_environment": {
+                    "PYTHONPATH": "${DCC_TOOLS_DIR}/python"
+                },
+                "projects": {"prorigs": {"name": "prorigs"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "tools": {
+                    "dcc_tools": str(dcc_tools),
+                    "usdkit": str(usdkit),
+                    "LookDevStage2.0": "",
+                    "Glyph": "",
+                },
+                "software_executables": {"Maya": {"2026": str(tmp_path / "app.exe")}},
+                "clients": {"RandyBishop": {"name": "RandyBishop", "path": str(client_dir)}},
+            }
+        ),
+        encoding="utf-8",
     )
     model = LauncherModel(str(config_path))
     _select(model)
 
-    env_vars = model.get_environment_variables()
-    expected_python = str(get_tools_dir() / "python")
+    pythonpath = model.get_environment_variables()["PYTHONPATH"]
 
-    assert expected_python in env_vars["PYTHONPATH"]
+    assert str(dcc_tools / "python") in pythonpath
+    assert "${USDKIT_DIR}" not in pythonpath
+    assert str(usdkit / "src") not in pythonpath
+
+
+def test_andrewpettit_lookdev_maya_module_path_resolves_usdkit_dir(tmp_path):
+    dcc_tools = tmp_path / "dcc-tools"
+    usdkit = tmp_path / "usdkit"
+    dcc_tools.mkdir()
+    usdkit.mkdir()
+    client_dir = tmp_path / "client"
+    client_dir.mkdir()
+    (client_dir / "client.json").write_text(
+        json.dumps(
+            {
+                "available_software": {"Maya": {"versions": ["2026"]}},
+                "projects": {
+                    "LookDevStage2.0": {
+                        "name": "Look Dev Stage 2.0",
+                        "environment": {
+                            "MAYA_MODULE_PATH": "${USDKIT_DIR}",
+                            "MAYA_PROJECT": "${PROJECT_DIR}",
+                        },
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "tools": {
+                    "dcc_tools": str(dcc_tools),
+                    "usdkit": str(usdkit),
+                    "LookDevStage2.0": "",
+                    "Glyph": "",
+                },
+                "software_executables": {"Maya": {"2026": str(tmp_path / "app.exe")}},
+                "clients": {"AndrewPettit": {"name": "AndrewPettit", "path": str(client_dir)}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    model = LauncherModel(str(config_path))
+    assert model.set_current_client("AndrewPettit")
+    assert model.set_current_software("Maya")
+    assert model.set_current_project("LookDevStage2.0")
+
+    env_vars = model.get_environment_variables()
+
+    assert Path(env_vars["MAYA_MODULE_PATH"]) == usdkit
+    assert "PYTHONPATH" not in env_vars or str(usdkit / "src") not in env_vars.get("PYTHONPATH", "")
+
+
+def test_tools_dir_variable_is_not_resolved(tmp_path):
+    dcc_tools = tmp_path / "dcc-tools"
+    usdkit = tmp_path / "usdkit"
+    dcc_tools.mkdir()
+    usdkit.mkdir()
+    client_dir = tmp_path / "client"
+    client_dir.mkdir()
+    (client_dir / "client.json").write_text(
+        json.dumps(
+            {
+                "available_software": {"Maya": {"versions": ["2026"]}},
+                "additional_environment": {
+                    "PYTHONPATH": "${TOOLS_DIR}/python"
+                },
+                "projects": {"prorigs": {"name": "prorigs"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "tools": {
+                    "dcc_tools": str(dcc_tools),
+                    "usdkit": str(usdkit),
+                    "LookDevStage2.0": "",
+                    "Glyph": "",
+                },
+                "software_executables": {"Maya": {"2026": str(tmp_path / "app.exe")}},
+                "clients": {"RandyBishop": {"name": "RandyBishop", "path": str(client_dir)}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    model = LauncherModel(str(config_path))
+    _select(model)
+
+    pythonpath = model.get_environment_variables()["PYTHONPATH"]
+    launcher_tools_python = str(Path(__file__).resolve().parents[1] / "tools" / "python")
+
+    assert launcher_tools_python not in pythonpath
+    assert str(dcc_tools / "python") not in pythonpath
+    assert "TOOLS_DIR" in pythonpath
 
 
 def test_andrewpettit_maya_launch_allowed_without_lookdev_stage_root(tmp_path):
