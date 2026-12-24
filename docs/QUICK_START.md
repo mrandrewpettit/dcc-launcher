@@ -2,8 +2,8 @@
 
 ## Quick Start
 
-1. **Run the launcher** - It will create `config.json` automatically
-2. **Edit config.json** - Add your clients and software paths
+1. **Run the launcher** - It will create `config.json` automatically, including empty `tools` roots
+2. **Edit config.json** - Fill in the `dcc_tools`, `usdkit`, LookDevStage2.0, and Glyph roots, then add clients and software paths
 3. **Create a client directory** - See template below
 4. **Launch!** - Select client, software, version and click Launch
 

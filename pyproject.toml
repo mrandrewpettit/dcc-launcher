@@ -27,6 +27,11 @@ dependencies = [
     "PySide2",
 ]
 
+[project.optional-dependencies]
+test = [
+    "pytest",
+]
+
 [project.scripts]
 dcc-launcher = "dcc_launcher.__main__:main"
 
@@ -38,4 +43,9 @@ dcc_launcher = [
     "config/*.json",
     "resources/*.ico",
     "resources/*.png",
+    "templates/*.template",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

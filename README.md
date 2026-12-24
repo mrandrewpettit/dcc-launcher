@@ -10,7 +10,7 @@ Launch Maya, Substance 3D Painter, and other DCC apps with custom environment co
 - **Multi-Client** - Switch between studio/freelance configurations
 - **Per-Project Environments** - Override variables per show/project
 - **5-Tier Environment System** - Global → Software → Version → Client → Project
-- **Path Variables** - `${CLIENT_DIR}`, `${PROJECT_DIR}`, `${HOME}`
+- **Path Variables** - `${CLIENT_DIR}`, `${PROJECT_DIR}`, `${DCC_TOOLS_DIR}`, `${USDKIT_DIR}`, `${TOOLS_DIR}`, `${HOME}`
 - **Simple Configuration** - JSON files, no code changes needed
 
 ## Installation
@@ -31,11 +31,24 @@ pip install -e .
 python -m dcc_launcher
 ```
 
-This creates `config.json` automatically.
+This creates `config.json` automatically, including empty `tools` roots.
 
-### 2. Configure Clients and Software
+### 2. Configure Clients, clone roots, and Software
 
-Edit `config.json`:
+Edit `config.json`. Fill in the machine-local clone roots before launching:
+
+```json
+{
+  "tools": {
+    "dcc_tools": "",
+    "usdkit": "",
+    "LookDevStage2.0": "",
+    "Glyph": ""
+  }
+}
+```
+
+Then configure clients and software:
 
 ```json
 {
@@ -123,6 +136,8 @@ Variables merge in order (later overrides earlier):
 
 - `${CLIENT_DIR}` - Client directory path
 - `${PROJECT_DIR}` - `<client_parent>/projects/<project_name>`
+- `${DCC_TOOLS_DIR}` - `dcc_tools` clone root from `config.json`
+- `${USDKIT_DIR}` - `usdkit` clone root from `config.json`
 - `${TOOLS_DIR}` - Global launcher tools directory (`<launcher_root>/tools`)
 - `${HOME}` - User home directory
 - `$ENV_VAR` - System environment variables
@@ -135,11 +150,16 @@ When launching software with a project selected, these environment variables are
 
 Every launch also sets:
 
-- `DCC_TOOLS_DIR` - Full path to the global launcher tools directory (can be overridden by client/project)
+- `DCC_TOOLS_DIR` - `dcc_tools` clone root from `config.json`
+- `USDKIT_DIR` - `usdkit` clone root from `config.json`
+- `PXR_AR_DEFAULT_SEARCH_PATH` - LookDevStage2.0 root, when that root exists
+- `GLYPH_DIR` - Glyph root, when that root exists
+
+Launch is refused until both tool clone roots exist on disk. ProRigs Maya also requires the LookDevStage2.0 root. Painter ignores that root. A missing Glyph root never blocks Launch. The launcher window still opens when a path is missing so `config.json` can be edited.
 
 ### Opting Into Global Tools
 
-Clients opt into the shared tools by adding `${TOOLS_DIR}` paths to their environment blocks, ahead of their own paths:
+Clients opt into the shared tools by adding clone-root paths to their environment blocks. `${TOOLS_DIR}` still resolves to `<launcher_root>/tools` so current clients keep launching:
 
 ```json
 {
@@ -268,7 +288,7 @@ dcc_launcher/
 
 ## Shared Tools
 
-`${TOOLS_DIR}` resolves to `<launcher_root>/tools`, which is not tracked here. The shared tools live in their own repos; link them in after cloning:
+Record the `dcc_tools` and `usdkit` clone roots in machine-local `config.json`. `${TOOLS_DIR}` still resolves to `<launcher_root>/tools`, which is not tracked here. Until those junctions are retired, current clients keep launching if the junctions exist:
 
 ```powershell
 New-Item -ItemType Junction -Path tools\python -Target <dcc-tools clone>\python
@@ -295,6 +315,12 @@ python -m dcc_launcher
 
 ```bash
 python -m dcc_launcher --log-level DEBUG
+```
+
+### Tests
+
+```bash
+.\.venv\Scripts\python.exe -m pytest tests
 ```
 
 ### Package Structure

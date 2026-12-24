@@ -181,6 +181,13 @@ class LauncherController:
             return
         
         self._logger.info("Launching %s %s", software, version)
+
+        refusal_reason = self.model.launch_refusal_reason()
+        if refusal_reason:
+            self._logger.error("%s", refusal_reason)
+            if hasattr(self.view, "show_launch_refused"):
+                self.view.show_launch_refused(refusal_reason)
+            return
         
         # Get configuration from model
         exe_path = self.model.get_executable_path()
