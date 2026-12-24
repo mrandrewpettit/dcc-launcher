@@ -136,6 +136,8 @@ The following variables are supported in environment paths:
 
 - `${CLIENT_DIR}` - Resolves to the client directory path
 - `${PROJECT_DIR}` - Resolves to the current project directory (only available when project is selected)
+- `${DCC_TOOLS_DIR}` - Resolves to the `dcc_tools` clone root from `config.json`
+- `${USDKIT_DIR}` - Resolves to the `usdkit` clone root from `config.json`
 - `${HOME}` - Resolves to the user's home directory
 - `$ENV_VAR` or `${ENV_VAR}` - Resolves to system environment variables
 

@@ -13,9 +13,9 @@ from dcc_launcher.constants import (
     KEY_TOOLS,
     KEY_USDKIT_ROOT,
     KEY_VERSIONS,
+    ENV_DCC_TOOLS_DIR,
     ENV_GLYPH_DIR,
     ENV_PXR_AR_DEFAULT_SEARCH_PATH,
-    ENV_TOOLS_DIR,
     ENV_USDKIT_DIR,
 )
 from dcc_launcher.models.profile_manager import ProfileManager, strip_comment_keys
@@ -198,7 +198,7 @@ class LauncherModel:
         dcc_tools_root = self._clone_roots.get(KEY_DCC_TOOLS_ROOT)
         usdkit_root = self._clone_roots.get(KEY_USDKIT_ROOT)
         if dcc_tools_root:
-            env_vars[ENV_TOOLS_DIR] = str(dcc_tools_root)
+            env_vars[ENV_DCC_TOOLS_DIR] = str(dcc_tools_root)
         if usdkit_root:
             env_vars[ENV_USDKIT_DIR] = str(usdkit_root)
         
@@ -241,7 +241,7 @@ class LauncherModel:
         lookdev_root = self._clone_roots.get(KEY_LOOKDEV_STAGE_ROOT)
         glyph_root = self._clone_roots.get(KEY_GLYPH_ROOT)
         if dcc_tools_root:
-            env_vars[ENV_TOOLS_DIR] = str(dcc_tools_root)
+            env_vars[ENV_DCC_TOOLS_DIR] = str(dcc_tools_root)
         if usdkit_root:
             env_vars[ENV_USDKIT_DIR] = str(usdkit_root)
         if self._root_exists(lookdev_root):

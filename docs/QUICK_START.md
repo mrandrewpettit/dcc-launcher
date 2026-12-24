@@ -77,6 +77,8 @@ Create a directory for each client with a `client.json` file:
 
 - `${CLIENT_DIR}` - The client directory path
 - `${PROJECT_DIR}` - Current project directory (when selected)
+- `${DCC_TOOLS_DIR}` - `dcc_tools` clone root from `config.json`
+- `${USDKIT_DIR}` - `usdkit` clone root from `config.json`
 - `${HOME}` - User home directory
 - `$ANY_VAR` - System environment variables
 
