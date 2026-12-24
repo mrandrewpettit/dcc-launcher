@@ -160,7 +160,9 @@ Environment variables are merged in this order (later overrides earlier):
 2. **Software Global** - From `config.json` → `software_global_environment` → `[Software Name]`
 3. **Software Version** - From software version-specific settings (if using dict format)
 4. **Client** - From `client.json` → `available_software` → `[Software]` → `environment`
-5. **Project** - From `client.json` → `projects` → `[project]` → `environment` (highest priority)
+5. **Project** - From `client.json` → `projects` → `[project]` → `environment` (highest of the five tiers)
+
+After that merge, launcher-owned clone-root values win. Every launch sets `DCC_TOOLS_DIR` and `USDKIT_DIR` from the `config.json` clone roots. When those roots exist, launch also sets `PXR_AR_DEFAULT_SEARCH_PATH` from LookDevStage2.0 and `GLYPH_DIR` from Glyph.
 
 ## Projects
 

@@ -1,6 +1,6 @@
 {
   "_comment": "DCC Launcher Configuration",
-  "_instructions": "Configure studio profiles - at least one profile with a path is required. Each profile defines its own available_software in profile.json. Fill in the tools clone roots before launching.",
+  "_instructions": "Configure studio clients - at least one client with a path is required. Each client defines its own available_software in client.json. Fill in the tools clone roots before launching. Replace the placeholder client path with a real local directory.",
 
   "tools": {
     "_comment": "Machine-local clone and project roots. Leave empty until the folders exist on this machine.",
@@ -11,13 +11,13 @@
   },
   
   "global_environment": {
-    "_comment": "Global environment variables applied to ALL software launches regardless of profile",
+    "_comment": "Global environment variables applied to ALL software launches regardless of client",
     "_example_1": "MY_COMPANY_ROOT: C:/CompanyShared",
     "_example_2": "GLOBAL_TOOLS_PATH: ${HOME}/tools"
   },
   
   "software_global_environment": {
-    "_comment": "Software-specific global environment variables (applies to this software across ALL profiles)",
+    "_comment": "Software-specific global environment variables (applies to this software across ALL clients)",
     "maya": {
       "_comment": "Maya-specific global environment variables",
       "_example": "MAYA_COMPANY_LICENSE: license.company.com"
@@ -29,7 +29,7 @@
   },
   
   "software_executables": {
-    "_comment": "Global executable paths per software version (defined once, used by all profiles)",
+    "_comment": "Global executable paths per software version (defined once, used by all clients)",
     "maya": {
       "2024": "C:/Program Files/Autodesk/Maya2024/bin/maya.exe",
       "2025": "C:/Program Files/Autodesk/Maya2025/bin/maya.exe"
@@ -40,12 +40,12 @@
     }
   },
   
-  "profiles": {
-    "_comment": "Studio/project profiles - each must point to external config directory with profile.json",
-    "prorigs": {
+  "clients": {
+    "_comment": "Studio/project clients - each must point to an external config directory with client.json",
+    "example": {
       "name": "Studio Name",
       "path": "/path/to/local/studio/directory",
-      "description": "Example studio profile"
+      "description": "Placeholder client. Replace this fake path with a real local directory that contains client.json."
     }
   }
 }

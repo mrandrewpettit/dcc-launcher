@@ -13,6 +13,13 @@ Created automatically at `./config.json`:
 
 ```json
 {
+  "tools": {
+    "dcc_tools": "",
+    "usdkit": "",
+    "LookDevStage2.0": "",
+    "Glyph": ""
+  },
+
   "global_environment": {
     "COMPANY_ROOT": "C:/Shared"
   },
@@ -90,7 +97,9 @@ Variables merge in this order (later overrides earlier):
 2. Software Global (config.json → software_global_environment)
 3. Software Version (if using dict format)
 4. Client (client.json → environment)
-5. Project (client.json → projects → environment) **← Highest priority**
+5. Project (client.json → projects → environment) **← Highest of the five tiers**
+
+After that merge, launcher-owned clone-root values win. Every launch sets `DCC_TOOLS_DIR` and `USDKIT_DIR` from the `config.json` clone roots. When those roots exist, launch also sets `PXR_AR_DEFAULT_SEARCH_PATH` from LookDevStage2.0 and `GLYPH_DIR` from Glyph.
 
 ## Client Directory Structure
 

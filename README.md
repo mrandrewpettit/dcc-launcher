@@ -130,7 +130,9 @@ Variables merge in order (later overrides earlier):
 2. **Software Global** - `config.json` → `software_global_environment`
 3. **Software Version** - Version-specific settings
 4. **Client** - `client.json` → `available_software` → environment
-5. **Project** - `client.json` → `projects` → environment (highest)
+5. **Project** - `client.json` → `projects` → environment (highest of the five tiers)
+
+After that merge, launcher-owned clone-root values win. Every launch sets `DCC_TOOLS_DIR` and `USDKIT_DIR` from the `config.json` clone roots. When those roots exist, launch also sets `PXR_AR_DEFAULT_SEARCH_PATH` from LookDevStage2.0 and `GLYPH_DIR` from Glyph.
 
 ## Path Variables
 
@@ -169,6 +171,13 @@ Clients opt into the shared tools by adding clone-root paths to their environmen
 ```
 
 A usdkit Maya module client can set `"MAYA_MODULE_PATH": "${USDKIT_DIR}"`.
+
+### Local client.json edits
+
+Apply these two machine-local `client.json` edits yourself. Those client profiles stay out of this repo.
+
+- [ ] RandyBishop Maya: set `PYTHONPATH` to `${DCC_TOOLS_DIR}/python`
+- [ ] AndrewPettit LookDevStage2.0: set `MAYA_MODULE_PATH` to `${USDKIT_DIR}`
 
 ## Examples
 

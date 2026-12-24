@@ -186,7 +186,11 @@ class LauncherModel:
         2. Software-specific global environment (from config.json)
         3. Software version environment (from client.json)
         4. Client-specific environment (from client.json)
-        5. Project-specific environment (from client.json, highest priority)
+        5. Project-specific environment (from client.json, highest of the five tiers)
+
+        After that merge, launcher-owned clone-root values win:
+        every launch sets DCC_TOOLS_DIR and USDKIT_DIR from config clone roots;
+        PXR_AR_DEFAULT_SEARCH_PATH and GLYPH_DIR come from those roots when they exist.
         
         Returns:
             Dict of environment variable names to values, empty dict if none configured

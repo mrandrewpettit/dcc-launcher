@@ -71,6 +71,20 @@ def test_first_run_config_includes_empty_clone_roots(tmp_path, monkeypatch):
     assert written["tools"] == tools
 
 
+def test_first_run_config_can_construct_launcher_model(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DCC_LAUNCHER_CONFIG", raising=False)
+
+    ConfigLoader().load_config()
+    model = LauncherModel()
+
+    assert "clients" in json.loads(get_template_config_path().read_text(encoding="utf-8"))
+    assert "profiles" not in json.loads(get_template_config_path().read_text(encoding="utf-8"))
+    assert model.get_clients()
+    assert model.get_clone_roots()["dcc_tools"] is None
+    assert model.get_clone_roots()["usdkit"] is None
+
+
 def test_resolves_clone_roots_from_config(tmp_path):
     dcc_tools = tmp_path / "dcc-tools"
     usdkit = tmp_path / "usdkit"
@@ -261,6 +275,61 @@ def test_launch_sets_tool_clone_root_env_vars(tmp_path):
 
     assert Path(env_vars["DCC_TOOLS_DIR"]) == dcc_tools
     assert Path(env_vars["USDKIT_DIR"]) == usdkit
+
+
+def test_launcher_owned_clone_root_env_overwrites_project_values(tmp_path):
+    dcc_tools = tmp_path / "dcc-tools"
+    usdkit = tmp_path / "usdkit"
+    lookdev = tmp_path / "LookDevStage2.0"
+    glyph = tmp_path / "Glyph"
+    for path in (dcc_tools, usdkit, lookdev, glyph):
+        path.mkdir()
+    client_dir = tmp_path / "client"
+    client_dir.mkdir()
+    (client_dir / "client.json").write_text(
+        json.dumps(
+            {
+                "available_software": {"Maya": {"versions": ["2026"]}},
+                "projects": {
+                    "prorigs": {
+                        "name": "prorigs",
+                        "environment": {
+                            "DCC_TOOLS_DIR": str(tmp_path / "project-dcc-tools"),
+                            "USDKIT_DIR": str(tmp_path / "project-usdkit"),
+                            "PXR_AR_DEFAULT_SEARCH_PATH": str(tmp_path / "project-lookdev"),
+                            "GLYPH_DIR": str(tmp_path / "project-glyph"),
+                        },
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "tools": {
+                    "dcc_tools": str(dcc_tools),
+                    "usdkit": str(usdkit),
+                    "LookDevStage2.0": str(lookdev),
+                    "Glyph": str(glyph),
+                },
+                "software_executables": {"Maya": {"2026": str(tmp_path / "app.exe")}},
+                "clients": {"ProRigs": {"name": "ProRigs", "path": str(client_dir)}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    model = LauncherModel(str(config_path))
+    _select(model)
+
+    env_vars = model.get_environment_variables()
+
+    assert Path(env_vars["DCC_TOOLS_DIR"]) == dcc_tools
+    assert Path(env_vars["USDKIT_DIR"]) == usdkit
+    assert Path(env_vars["PXR_AR_DEFAULT_SEARCH_PATH"]) == lookdev
+    assert Path(env_vars["GLYPH_DIR"]) == glyph
 
 
 def test_launch_sets_lookdev_and_glyph_env_when_roots_exist(tmp_path):
