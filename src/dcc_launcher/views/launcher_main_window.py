@@ -202,6 +202,10 @@ class LauncherMainWindow(QMainWindow):
         """Read-only access to the launch button."""
         return self._launch_button
     
+    def show_launch_refused(self, reason: str) -> None:
+        """Show why Launch was refused so the user can edit config."""
+        QMessageBox.warning(self, "Launch refused", reason)
+
     def should_hide_warnings(self) -> bool:
         """Check if warning messages should be hidden.
         

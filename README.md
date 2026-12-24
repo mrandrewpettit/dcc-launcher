@@ -10,7 +10,7 @@ Launch Maya, Substance 3D Painter, and other DCC apps with custom environment co
 - **Multi-Client** - Switch between studio/freelance configurations
 - **Per-Project Environments** - Override variables per show/project
 - **5-Tier Environment System** - Global → Software → Version → Client → Project
-- **Path Variables** - `${CLIENT_DIR}`, `${PROJECT_DIR}`, `${HOME}`
+- **Path Variables** - `${CLIENT_DIR}`, `${PROJECT_DIR}`, `${DCC_TOOLS_DIR}`, `${USDKIT_DIR}`, `${HOME}`
 - **Simple Configuration** - JSON files, no code changes needed
 
 ## Installation
@@ -31,11 +31,24 @@ pip install -e .
 python -m dcc_launcher
 ```
 
-This creates `config.json` automatically.
+This creates `config.json` automatically, including empty `tools` roots.
 
-### 2. Configure Clients and Software
+### 2. Configure Clients, clone roots, and Software
 
-Edit `config.json`:
+Edit `config.json`. Fill in the machine-local clone roots before launching:
+
+```json
+{
+  "tools": {
+    "dcc_tools": "",
+    "usdkit": "",
+    "LookDevStage2.0": "",
+    "Glyph": ""
+  }
+}
+```
+
+Then configure clients and software:
 
 ```json
 {
@@ -117,13 +130,16 @@ Variables merge in order (later overrides earlier):
 2. **Software Global** - `config.json` → `software_global_environment`
 3. **Software Version** - Version-specific settings
 4. **Client** - `client.json` → `available_software` → environment
-5. **Project** - `client.json` → `projects` → environment (highest)
+5. **Project** - `client.json` → `projects` → environment (highest of the five tiers)
+
+After that merge, launcher-owned clone-root values win. Every launch sets `DCC_TOOLS_DIR` and `USDKIT_DIR` from the `config.json` clone roots. When those roots exist, launch also sets `PXR_AR_DEFAULT_SEARCH_PATH` from LookDevStage2.0 and `GLYPH_DIR` from Glyph.
 
 ## Path Variables
 
 - `${CLIENT_DIR}` - Client directory path
 - `${PROJECT_DIR}` - `<client_parent>/projects/<project_name>`
-- `${TOOLS_DIR}` - Global launcher tools directory (`<launcher_root>/tools`)
+- `${DCC_TOOLS_DIR}` - `dcc_tools` clone root from `config.json`
+- `${USDKIT_DIR}` - `usdkit` clone root from `config.json`
 - `${HOME}` - User home directory
 - `$ENV_VAR` - System environment variables
 
@@ -135,19 +151,33 @@ When launching software with a project selected, these environment variables are
 
 Every launch also sets:
 
-- `DCC_TOOLS_DIR` - Full path to the global launcher tools directory (can be overridden by client/project)
+- `DCC_TOOLS_DIR` - `dcc_tools` clone root from `config.json`
+- `USDKIT_DIR` - `usdkit` clone root from `config.json`
+- `PXR_AR_DEFAULT_SEARCH_PATH` - LookDevStage2.0 root, when that root exists
+- `GLYPH_DIR` - Glyph root, when that root exists
 
-### Opting Into Global Tools
+Launch is refused until both tool clone roots exist on disk. ProRigs Maya also requires the LookDevStage2.0 root. Painter ignores that root. A missing Glyph root never blocks Launch. The launcher window still opens when a path is missing so `config.json` can be edited.
 
-Clients opt into the shared tools by adding `${TOOLS_DIR}` paths to their environment blocks, ahead of their own paths:
+### Opting Into Shared Tools
+
+Clients opt into the shared tools by adding clone-root paths to their environment blocks:
 
 ```json
 {
   "additional_environment": {
-    "PYTHONPATH": "${TOOLS_DIR}/python;${CLIENT_DIR}/python"
+    "PYTHONPATH": "${DCC_TOOLS_DIR}/python;${CLIENT_DIR}/python"
   }
 }
 ```
+
+A usdkit Maya module client can set `"MAYA_MODULE_PATH": "${USDKIT_DIR}"`.
+
+### Local client.json edits
+
+Apply these two machine-local `client.json` edits yourself. Those client profiles stay out of this repo.
+
+- [ ] RandyBishop Maya: set `PYTHONPATH` to `${DCC_TOOLS_DIR}/python`
+- [ ] AndrewPettit LookDevStage2.0: set `MAYA_MODULE_PATH` to `${USDKIT_DIR}`
 
 ## Examples
 
@@ -261,19 +291,13 @@ dcc_launcher/
 ├── docs/
 │   ├── QUICK_START.md               # Quick start guide
 │   └── STUDIO_CLIENT_TEMPLATE.md    # Full template
-├── tools/                           # Global DCC tools clients can opt into (untracked; see Shared Tools)
 ├── config.json                      # Auto-created on first run
 └── pyproject.toml
 ```
 
 ## Shared Tools
 
-`${TOOLS_DIR}` resolves to `<launcher_root>/tools`, which is not tracked here. The shared tools live in their own repos; link them in after cloning:
-
-```powershell
-New-Item -ItemType Junction -Path tools\python -Target <dcc-tools clone>\python
-New-Item -ItemType Junction -Path tools\usdkit -Target <usdkit clone>
-```
+Record the `dcc_tools` and `usdkit` clone roots in machine-local `config.json`. Clients opt in with `${DCC_TOOLS_DIR}` and `${USDKIT_DIR}`. Launch is refused until both clone roots exist on disk.
 
 - [dcc-tools](https://github.com/mrandrewpettit/dcc-tools): pipeline-agnostic Python helpers (`dcc_tools`)
 - [usdkit](https://github.com/mrandrewpettit/usdkit): USD asset toolkit packaged as a Maya module
@@ -295,6 +319,12 @@ python -m dcc_launcher
 
 ```bash
 python -m dcc_launcher --log-level DEBUG
+```
+
+### Tests
+
+```bash
+.\.venv\Scripts\python.exe -m pytest tests
 ```
 
 ### Package Structure

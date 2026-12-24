@@ -43,9 +43,6 @@ htmlcov/
 dcc_launcher_config/
 /config.json
 
-# Shared tools live in their own repos (dcc-tools, usdkit), linked into tools/
-/tools/
-
 # OS
 .DS_Store
 Thumbs.db

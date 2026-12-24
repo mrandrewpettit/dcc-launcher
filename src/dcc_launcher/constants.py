@@ -9,15 +9,11 @@ CLIENT_CONFIG_FILENAME = "client.json"
 
 # Environment variables
 ENV_CONFIG_PATH = "DCC_LAUNCHER_CONFIG"
-ENV_TOOLS_DIR = "DCC_TOOLS_DIR"
+ENV_DCC_TOOLS_DIR = "DCC_TOOLS_DIR"
+ENV_USDKIT_DIR = "USDKIT_DIR"
+ENV_PXR_AR_DEFAULT_SEARCH_PATH = "PXR_AR_DEFAULT_SEARCH_PATH"
+ENV_GLYPH_DIR = "GLYPH_DIR"
 ENV_PROJECT_DIR = "PROJECT_DIR"
-
-# Global tools folder (sibling of src/ in the launcher root)
-TOOLS_FOLDER_NAME = "tools"
-
-def get_tools_dir() -> Path:
-    """Get path to the global tools directory shipped with the launcher."""
-    return Path(__file__).resolve().parents[2] / TOOLS_FOLDER_NAME
 
 # Default config locations (search order)
 def get_config_search_paths() -> list:
@@ -49,6 +45,11 @@ def get_default_config_location() -> Path:
     return Path.cwd() / LAUNCHER_CONFIG_FILENAME
 
 # Configuration keys
+KEY_TOOLS = "tools"
+KEY_DCC_TOOLS_ROOT = "dcc_tools"
+KEY_USDKIT_ROOT = "usdkit"
+KEY_LOOKDEV_STAGE_ROOT = "LookDevStage2.0"
+KEY_GLYPH_ROOT = "Glyph"
 KEY_CLIENTS = "clients"
 KEY_GLOBAL_ENVIRONMENT = "global_environment"
 KEY_SOFTWARE_GLOBAL_ENVIRONMENT = "software_global_environment"
@@ -69,7 +70,8 @@ KEY_CLIENT_PATH = "path"
 VAR_CLIENT_DIR = "${CLIENT_DIR}"
 VAR_PROJECT_DIR = "${PROJECT_DIR}"
 VAR_HOME = "${HOME}"
-VAR_TOOLS_DIR = "${TOOLS_DIR}"
+VAR_DCC_TOOLS_DIR = "${DCC_TOOLS_DIR}"
+VAR_USDKIT_DIR = "${USDKIT_DIR}"
 
 # Logging defaults
 DEFAULT_LOG_LEVEL = "INFO"

@@ -3,13 +3,20 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from dcc_launcher.constants import (
+    KEY_DCC_TOOLS_ROOT,
     KEY_ENVIRONMENT,
+    KEY_GLYPH_ROOT,
     KEY_GLOBAL_ENVIRONMENT,
+    KEY_LOOKDEV_STAGE_ROOT,
     KEY_SOFTWARE_GLOBAL_ENVIRONMENT,
     KEY_SOFTWARE_EXECUTABLES,
+    KEY_TOOLS,
+    KEY_USDKIT_ROOT,
     KEY_VERSIONS,
-    ENV_TOOLS_DIR,
-    get_tools_dir,
+    ENV_DCC_TOOLS_DIR,
+    ENV_GLYPH_DIR,
+    ENV_PXR_AR_DEFAULT_SEARCH_PATH,
+    ENV_USDKIT_DIR,
 )
 from dcc_launcher.models.profile_manager import ProfileManager, strip_comment_keys
 from dcc_launcher.utils.config_loader import ConfigLoader
@@ -41,6 +48,8 @@ class LauncherModel:
         config_path_obj = Path(config_path) if config_path else None
         self._base_config = self._config_loader.load_config(config_path_obj)
         
+        self._clone_roots = self._read_clone_roots(self._base_config)
+
         # Extract global environment variables
         self._global_environment = self._base_config.get(KEY_GLOBAL_ENVIRONMENT, {})
         self._software_global_environment = self._base_config.get(KEY_SOFTWARE_GLOBAL_ENVIRONMENT, {})
@@ -61,6 +70,51 @@ class LauncherModel:
         self._curr_project = None
         
         self._logger.info("Model initialized")
+
+    def get_clone_roots(self) -> Dict[str, Optional[Path]]:
+        """Return configured clone and project roots from config.json."""
+        return dict(self._clone_roots)
+
+    def launch_refusal_reason(self) -> Optional[str]:
+        """Return why Launch is refused, or None when Launch may proceed."""
+        missing_tools = [
+            name
+            for name in (KEY_DCC_TOOLS_ROOT, KEY_USDKIT_ROOT)
+            if not self._root_exists(self._clone_roots.get(name))
+        ]
+        if missing_tools:
+            return (
+                "Launch refused until both tool clone roots exist on disk: "
+                + ", ".join(missing_tools)
+            )
+        if self._is_prorigs_maya() and not self._root_exists(
+            self._clone_roots.get(KEY_LOOKDEV_STAGE_ROOT)
+        ):
+            return "Launch refused until the LookDevStage2.0 root exists on disk"
+        return None
+
+    def _is_prorigs_maya(self) -> bool:
+        client_id = self._client_manager.get_current_client_id() or ""
+        software = self._curr_software or ""
+        return client_id.lower() == "prorigs" and software.lower() == "maya"
+
+    @staticmethod
+    def _root_exists(path: Optional[Path]) -> bool:
+        return path is not None and path.is_dir()
+
+    @staticmethod
+    def _read_clone_roots(config_data: dict) -> Dict[str, Optional[Path]]:
+        tools = config_data.get(KEY_TOOLS, {}) or {}
+        roots = {}
+        for key in (
+            KEY_DCC_TOOLS_ROOT,
+            KEY_USDKIT_ROOT,
+            KEY_LOOKDEV_STAGE_ROOT,
+            KEY_GLYPH_ROOT,
+        ):
+            value = tools.get(key, "")
+            roots[key] = Path(value) if value else None
+        return roots
 
     def get_softwares(self) -> List[str]:
         """Get list of all available software names."""
@@ -132,7 +186,11 @@ class LauncherModel:
         2. Software-specific global environment (from config.json)
         3. Software version environment (from client.json)
         4. Client-specific environment (from client.json)
-        5. Project-specific environment (from client.json, highest priority)
+        5. Project-specific environment (from client.json, highest of the five tiers)
+
+        After that merge, launcher-owned clone-root values win:
+        every launch sets DCC_TOOLS_DIR and USDKIT_DIR from config clone roots;
+        PXR_AR_DEFAULT_SEARCH_PATH and GLYPH_DIR come from those roots when they exist.
         
         Returns:
             Dict of environment variable names to values, empty dict if none configured
@@ -140,7 +198,13 @@ class LauncherModel:
         if not self._curr_software or not self._curr_software_version:
             return {}
         
-        env_vars = {ENV_TOOLS_DIR: str(get_tools_dir())}
+        env_vars = {}
+        dcc_tools_root = self._clone_roots.get(KEY_DCC_TOOLS_ROOT)
+        usdkit_root = self._clone_roots.get(KEY_USDKIT_ROOT)
+        if dcc_tools_root:
+            env_vars[ENV_DCC_TOOLS_DIR] = str(dcc_tools_root)
+        if usdkit_root:
+            env_vars[ENV_USDKIT_DIR] = str(usdkit_root)
         
         # 1. Global environment (applies to all software)
         env_vars.update(strip_comment_keys(self._global_environment))
@@ -162,9 +226,32 @@ class LauncherModel:
         if self._curr_project:
             env_vars.update(self._client_manager.get_project_environment(self._curr_project))
 
-        env_vars = self._client_manager.resolve_path_variables(env_vars, self._curr_project)
+        env_vars = self._client_manager.resolve_path_variables(
+            env_vars,
+            self._curr_project,
+            dcc_tools_dir=self._clone_roots.get(KEY_DCC_TOOLS_ROOT),
+            usdkit_dir=self._clone_roots.get(KEY_USDKIT_ROOT),
+        )
+        env_vars.update(self._clone_root_environment())
         self._logger.debug("Resolved environment: %s", env_vars)
         
+        return env_vars
+
+    def _clone_root_environment(self) -> Dict[str, str]:
+        """Launcher-owned env vars derived from configured clone roots."""
+        env_vars = {}
+        dcc_tools_root = self._clone_roots.get(KEY_DCC_TOOLS_ROOT)
+        usdkit_root = self._clone_roots.get(KEY_USDKIT_ROOT)
+        lookdev_root = self._clone_roots.get(KEY_LOOKDEV_STAGE_ROOT)
+        glyph_root = self._clone_roots.get(KEY_GLYPH_ROOT)
+        if dcc_tools_root:
+            env_vars[ENV_DCC_TOOLS_DIR] = str(dcc_tools_root)
+        if usdkit_root:
+            env_vars[ENV_USDKIT_DIR] = str(usdkit_root)
+        if self._root_exists(lookdev_root):
+            env_vars[ENV_PXR_AR_DEFAULT_SEARCH_PATH] = str(lookdev_root)
+        if self._root_exists(glyph_root):
+            env_vars[ENV_GLYPH_DIR] = str(glyph_root)
         return env_vars
 
     def set_current_software(self, software: str) -> bool:

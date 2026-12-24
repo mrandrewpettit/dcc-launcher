@@ -2,8 +2,8 @@
 
 ## Quick Start
 
-1. **Run the launcher** - It will create `config.json` automatically
-2. **Edit config.json** - Add your clients and software paths
+1. **Run the launcher** - It will create `config.json` automatically, including empty `tools` roots
+2. **Edit config.json** - Fill in the `dcc_tools`, `usdkit`, LookDevStage2.0, and Glyph roots, then add clients and software paths
 3. **Create a client directory** - See template below
 4. **Launch!** - Select client, software, version and click Launch
 
@@ -13,6 +13,13 @@ Created automatically at `./config.json`:
 
 ```json
 {
+  "tools": {
+    "dcc_tools": "",
+    "usdkit": "",
+    "LookDevStage2.0": "",
+    "Glyph": ""
+  },
+
   "global_environment": {
     "COMPANY_ROOT": "C:/Shared"
   },
@@ -77,6 +84,8 @@ Create a directory for each client with a `client.json` file:
 
 - `${CLIENT_DIR}` - The client directory path
 - `${PROJECT_DIR}` - Current project directory (when selected)
+- `${DCC_TOOLS_DIR}` - `dcc_tools` clone root from `config.json`
+- `${USDKIT_DIR}` - `usdkit` clone root from `config.json`
 - `${HOME}` - User home directory
 - `$ANY_VAR` - System environment variables
 
@@ -88,7 +97,9 @@ Variables merge in this order (later overrides earlier):
 2. Software Global (config.json → software_global_environment)
 3. Software Version (if using dict format)
 4. Client (client.json → environment)
-5. Project (client.json → projects → environment) **← Highest priority**
+5. Project (client.json → projects → environment) **← Highest of the five tiers**
+
+After that merge, launcher-owned clone-root values win. Every launch sets `DCC_TOOLS_DIR` and `USDKIT_DIR` from the `config.json` clone roots. When those roots exist, launch also sets `PXR_AR_DEFAULT_SEARCH_PATH` from LookDevStage2.0 and `GLYPH_DIR` from Glyph.
 
 ## Client Directory Structure
 

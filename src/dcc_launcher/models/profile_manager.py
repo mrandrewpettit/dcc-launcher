@@ -26,12 +26,12 @@ from dcc_launcher.constants import (
     KEY_PROJECT_NAME,
     KEY_ENVIRONMENT,
     VAR_CLIENT_DIR,
+    VAR_DCC_TOOLS_DIR,
     VAR_HOME,
     VAR_PROJECT_DIR,
-    VAR_TOOLS_DIR,
+    VAR_USDKIT_DIR,
     ENV_PROJECT_DIR,
     PROJECTS_FOLDER_NAME,
-    get_tools_dir,
 )
 
 
@@ -231,7 +231,13 @@ class ProfileManager:
         project_config = projects.get(project_name, {})
         return strip_comment_keys(project_config.get(KEY_ENVIRONMENT, {}))
     
-    def resolve_path_variables(self, env_vars: Dict[str, str], project_name: Optional[str]) -> Dict[str, str]:
+    def resolve_path_variables(
+        self,
+        env_vars: Dict[str, str],
+        project_name: Optional[str],
+        dcc_tools_dir: Optional[Path] = None,
+        usdkit_dir: Optional[Path] = None,
+    ) -> Dict[str, str]:
         """Set PROJECT_DIR and resolve path variables in every value of a merged environment.
         
         Args:
@@ -250,7 +256,9 @@ class ProfileManager:
             resolved[ENV_PROJECT_DIR] = str(project_dir)
         
         for key, value in resolved.items():
-            resolved[key] = self._resolve_value(value, client_dir, project_dir)
+            resolved[key] = self._resolve_value(
+                value, client_dir, project_dir, dcc_tools_dir, usdkit_dir
+            )
         
         return resolved
 
@@ -280,13 +288,21 @@ class ProfileManager:
         
         return Path(client_path) if client_path else None
     
-    def _resolve_value(self, value: str, client_dir: Optional[Path], project_dir: Optional[Path]) -> str:
+    def _resolve_value(
+        self,
+        value: str,
+        client_dir: Optional[Path],
+        project_dir: Optional[Path],
+        dcc_tools_dir: Optional[Path] = None,
+        usdkit_dir: Optional[Path] = None,
+    ) -> str:
         """Resolve path variables in a single environment value.
         
         Supports:
         - ${PROJECT_DIR}: Selected project directory path
         - ${CLIENT_DIR}: Client directory path
-        - ${TOOLS_DIR}: Global launcher tools directory
+        - ${DCC_TOOLS_DIR}: dcc_tools clone root
+        - ${USDKIT_DIR}: usdkit clone root
         - ${HOME}: User home directory
         - System environment variables (${VAR_NAME} or $VAR_NAME)
         
@@ -294,6 +310,8 @@ class ProfileManager:
             value: Raw environment value
             client_dir: Client directory for ${CLIENT_DIR} resolution
             project_dir: Project directory for ${PROJECT_DIR} resolution
+            dcc_tools_dir: Configured dcc_tools clone root
+            usdkit_dir: Configured usdkit clone root
             
         Returns:
             Resolved value, with path separators normalized if it looks like a path
@@ -304,7 +322,8 @@ class ProfileManager:
         replacements = {
             VAR_PROJECT_DIR: project_dir,
             VAR_CLIENT_DIR: client_dir,
-            VAR_TOOLS_DIR: get_tools_dir(),
+            VAR_DCC_TOOLS_DIR: dcc_tools_dir,
+            VAR_USDKIT_DIR: usdkit_dir,
             VAR_HOME: Path.home(),
         }
         result = value
