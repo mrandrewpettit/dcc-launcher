@@ -7,7 +7,7 @@ import os
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, Optional, Sequence
 
 from dcc_launcher.constants import (
     STEAM_SESSION_DIRNAME,
