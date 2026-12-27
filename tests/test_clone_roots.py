@@ -1,6 +1,8 @@
 """Launcher seam: clone roots, launch env, and launch gates."""
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 from dcc_launcher.constants import get_template_config_path
@@ -589,3 +591,45 @@ def test_client_paths_can_opt_in_with_clone_root_variables(tmp_path):
 
     assert str(dcc_tools / "python") in pythonpath
     assert str(usdkit / "src") in pythonpath
+
+
+def _link_project(link: Path, target: Path) -> None:
+    target.mkdir(parents=True, exist_ok=True)
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        subprocess.check_call(["cmd", "/c", "mklink", "/J", str(link), str(target)])
+        return
+    link.symlink_to(target, target_is_directory=True)
+
+
+def test_project_dir_resolves_shortcut_to_real_show_folder(tmp_path):
+    dcc_tools = tmp_path / "dcc-tools"
+    usdkit = tmp_path / "usdkit"
+    dcc_tools.mkdir()
+    usdkit.mkdir()
+    client_dir = tmp_path / "client"
+    _write_client(client_dir)
+    real_show = tmp_path / "synology" / "prorigs"
+    _link_project(tmp_path / "projects" / "prorigs", real_show)
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "tools": {
+                    "dcc_tools": str(dcc_tools),
+                    "usdkit": str(usdkit),
+                    "LookDevStage2.0": "",
+                    "Glyph": "",
+                },
+                "software_executables": {"Maya": {"2026": str(tmp_path / "app.exe")}},
+                "clients": {"ProRigs": {"name": "ProRigs", "path": str(client_dir)}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    model = LauncherModel(str(config_path))
+    _select(model)
+
+    env_vars = model.get_environment_variables()
+
+    assert Path(env_vars["PROJECT_DIR"]) == real_show.resolve()

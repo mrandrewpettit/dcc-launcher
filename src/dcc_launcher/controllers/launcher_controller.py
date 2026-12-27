@@ -1,8 +1,8 @@
 import logging
-import os
 
 from dcc_launcher.models.launcher_model import LauncherModel
 from dcc_launcher.services.software_launcher import SoftwareLauncher
+from dcc_launcher.services.steam_session import write_steam_session
 from dcc_launcher.views.launcher_main_window import LauncherMainWindow
 
 
@@ -197,38 +197,22 @@ class LauncherController:
         
         env_vars = self.model.get_environment_variables()
         self._logger.debug("Launch environment: %s", env_vars)
-        
-        # Check if this is a Steam application and warn about environment variables
-        if self._is_steam_application(exe_path) and env_vars:
-            # Filter out only custom environment variables (not system ones)
-            custom_vars = {
-                key: env_vars[key] for key in env_vars.keys() 
-                if key not in os.environ or os.environ.get(key) != env_vars[key]
-            }
-            
-            if custom_vars:
-                # Filter to only show software-specific environment variables (e.g., plugin paths)
-                # Exclude generic studio variables like STUDIO_ROOT, STUDIO_ASSETS_PATH, etc.
-                software_specific_vars = {
-                    key: value for key, value in custom_vars.items()
-                    if not key.startswith('STUDIO_') and not key.startswith('PRG_')
-                }
-                
-                if software_specific_vars:
-                    self._logger.warning(
-                        "Steam application detected. Environment variables may not work: %s",
-                        list(software_specific_vars.keys())
-                    )
-                    
-                    # Show warning dialog with Steam launch option command (unless hidden)
-                    if not self.view.should_hide_warnings():
-                        proceed = self.view.show_steam_warning(software, software_specific_vars)
-                        if not proceed:
-                            self._logger.info("Launch cancelled by user")
-                            return
-        
+
+        if self._is_steam_application(exe_path):
+            self._logger.warning(
+                "Steam application detected. Launch environment will be written for the Steam wrapper."
+            )
+            if not self.view.should_hide_warnings():
+                proceed = self.view.show_steam_warning(software)
+                if not proceed:
+                    self._logger.info("Launch cancelled by user")
+                    return
+
         # Delegate to launcher service
         try:
+            if self._is_steam_application(exe_path):
+                session_path = write_steam_session(env_vars)
+                self._logger.info("Wrote Steam session: %s", session_path)
             self._launcher_service.launch(exe_path, env_vars)
         except FileNotFoundError:
             self._logger.error("Cannot launch: executable not found")

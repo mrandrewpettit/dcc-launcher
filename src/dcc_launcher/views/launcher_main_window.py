@@ -8,6 +8,8 @@ from PySide2.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDia
                                QPushButton, QSizePolicy, QSpacerItem, QTextEdit,
                                QVBoxLayout, QWidget)
 
+from dcc_launcher.services.steam_session import steam_wrapper_launch_option
+
 
 class LauncherMainWindow(QMainWindow):
     """Main window for the DCC Launcher application.
@@ -102,44 +104,36 @@ class LauncherMainWindow(QMainWindow):
         """Read-only access to the projects combo box."""
         return self._projects_combo_box
     
-    def show_steam_warning(self, software: str, env_vars: dict) -> bool:
-        """Show warning dialog for Steam applications.
+    def show_steam_warning(self, software: str) -> bool:
+        """Show the one-time Steam wrapper setup dialog.
         
         Args:
             software: Name of the software being launched
-            env_vars: Dict of environment variable names to values that won't work
         """
-        # Create custom dialog
         dialog = QDialog(self)
         dialog.setWindowTitle("Steam Application Detected")
         dialog.setMinimumSize(700, 400)
         
         layout = QVBoxLayout()
+        steam_launch_option = steam_wrapper_launch_option()
         
-        # Build the Steam launch option command
-        set_commands = " && ".join([f'set "{key}={value}"' for key, value in env_vars.items()])
-        steam_launch_option = f'cmd /c "{set_commands} && %command%"'
-        
-        # Build the list of variables for display
-        env_vars_text = "<br>".join([f"  • <b>{key}</b>={value}" for key, value in env_vars.items()])
-        
-        # Create message label (non-selectable)
         message_label = QLabel(
-            f"<h3>⚠ WARNING: {software} is a Steam Application</h3>"
-            f"<p>Environment variables cannot be set for Steam games when launched directly from the launcher.</p>"
-            f"<h4>Environment Variables That Will Not Be Available:</h4>"
-            f"<p>{env_vars_text}</p>"
-            f"<h4>To Use These Variables:</h4>"
-            f"<p>1. In Steam Library, right-click <b>{software}</b><br>"
-            f"2. Select <i>Properties → General → Launch Options</i><br>"
-            f"3. Copy and paste the command below into the Launch Options field:</p>"
+            f"<h3>{software} is a Steam Application</h3>"
+            f"<p>Steam starts {software} itself, so the launcher cannot pass this "
+            f"session's environment through the process it creates. Paste the "
+            f"wrapper command into Steam once. After that, each Launch writes the "
+            f"current client and project environment for the wrapper to apply.</p>"
+            f"<h4>Set this in Steam:</h4>"
+            f"<p>1. In the Steam Library, right-click <b>{software}</b><br>"
+            f"2. Open <i>Properties → General → Launch Options</i><br>"
+            f"3. Replace any old set-command with the wrapper below<br>"
+            f"4. Repeat for Painter 2024 and Painter 2026</p>"
         )
         message_label.setWordWrap(True)
         message_label.setTextFormat(Qt.RichText)
         
         layout.addWidget(message_label)
         
-        # Create selectable text edit for the Steam command only
         command_label = QLabel("<b>Steam Launch Command (select and copy):</b>")
         layout.addWidget(command_label)
         
@@ -151,14 +145,14 @@ class LauncherMainWindow(QMainWindow):
         
         layout.addWidget(command_edit)
         
-        # Add note
         note_label = QLabel(
-            "<p><i>Note: After setting launch options, restart Steam and the application.</i></p>"
+            "<p><i>This command stays the same when you switch client or project. "
+            "Restart Steam after pasting it. If Painter is already open, quit it "
+            "before launching again from the DCC Launcher.</i></p>"
         )
         note_label.setWordWrap(True)
         layout.addWidget(note_label)
         
-        # Add buttons
         button_box = QDialogButtonBox()
         
         copy_button = QPushButton("Copy to Clipboard")

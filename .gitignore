@@ -43,6 +43,9 @@ htmlcov/
 dcc_launcher_config/
 /config.json
 
+# Steam session handoff written at launch time
+/tmp/
+
 # OS
 .DS_Store
 Thumbs.db

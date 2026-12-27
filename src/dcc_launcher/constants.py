@@ -15,6 +15,12 @@ ENV_PXR_AR_DEFAULT_SEARCH_PATH = "PXR_AR_DEFAULT_SEARCH_PATH"
 ENV_GLYPH_DIR = "GLYPH_DIR"
 ENV_PROJECT_DIR = "PROJECT_DIR"
 
+# Steam session handoff
+STEAM_SESSION_DIRNAME = "tmp"
+STEAM_SESSION_FILENAME = "steam_session.json"
+STEAM_SESSION_MAX_AGE_SECONDS = 60
+STEAM_WRAPPER_FILENAME = "steam_launch.cmd"
+
 # Default config locations (search order)
 def get_config_search_paths() -> list:
     """Get ordered list of paths to search for config file."""

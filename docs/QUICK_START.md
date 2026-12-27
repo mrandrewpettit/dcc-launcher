@@ -6,6 +6,7 @@
 2. **Edit config.json** - Fill in the `dcc_tools`, `usdkit`, LookDevStage2.0, and Glyph roots, then add clients and software paths
 3. **Create a client directory** - See template below
 4. **Launch!** - Select client, software, version and click Launch
+5. **Steam Painter** - Set Launch Options to `"D:\dev\dcc-launcher\steam_launch.cmd" %command%` for each Steam Painter version. See the README Steam section.
 
 ## Main Configuration (config.json)
 
@@ -83,7 +84,7 @@ Create a directory for each client with a `client.json` file:
 ## Path Variables
 
 - `${CLIENT_DIR}` - The client directory path
-- `${PROJECT_DIR}` - Current project directory (when selected)
+- `${PROJECT_DIR}` - Resolved current project directory (when selected). Shortcuts are followed.
 - `${DCC_TOOLS_DIR}` - `dcc_tools` clone root from `config.json`
 - `${USDKIT_DIR}` - `usdkit` clone root from `config.json`
 - `${HOME}` - User home directory

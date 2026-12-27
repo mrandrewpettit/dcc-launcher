@@ -137,7 +137,7 @@ After that merge, launcher-owned clone-root values win. Every launch sets `DCC_T
 ## Path Variables
 
 - `${CLIENT_DIR}` - Client directory path
-- `${PROJECT_DIR}` - `<client_parent>/projects/<project_name>`
+- `${PROJECT_DIR}` - resolved `<client_parent>/projects/<project_name>`
 - `${DCC_TOOLS_DIR}` - `dcc_tools` clone root from `config.json`
 - `${USDKIT_DIR}` - `usdkit` clone root from `config.json`
 - `${HOME}` - User home directory
@@ -147,7 +147,7 @@ After that merge, launcher-owned clone-root values win. Every launch sets `DCC_T
 
 When launching software with a project selected, these environment variables are automatically set:
 
-- `PROJECT_DIR` - Full path to the selected project directory (e.g., `D:/work/client/projects/my_project`)
+- `PROJECT_DIR` - Resolved path to the selected project directory. Shortcuts are followed, so a `projects/my_project` junction becomes the real show folder.
 
 Every launch also sets:
 
@@ -157,6 +157,18 @@ Every launch also sets:
 - `GLYPH_DIR` - Glyph root, when that root exists
 
 Launch is refused until both tool clone roots exist on disk. ProRigs Maya also requires the LookDevStage2.0 root. Painter ignores that root. A missing Glyph root never blocks Launch. The launcher window still opens when a path is missing so `config.json` can be edited.
+
+## Steam applications
+
+Steam starts the app itself, so environment variables set by the launcher do not reach a Steam build such as Substance 3D Painter. Each Steam launch writes the current client and project environment to `tmp/steam_session.json`. Steam must run the wrapper once per installed Painter version:
+
+```
+"D:\dev\dcc-launcher\steam_launch.cmd" %command%
+```
+
+Set that command in Steam Library → right-click the app → Properties → General → Launch Options. Use the same wrapper for Painter 2024 and Painter 2026. The command stays the same when you switch client or project. Restart Steam after pasting it.
+
+A Steam-only launch, with no fresh session file, starts Painter with no pipeline environment. If Painter is already open, quit it before launching again from the DCC Launcher.
 
 ### Opting Into Shared Tools
 
@@ -280,7 +292,10 @@ dcc_launcher/
 │   ├── controllers/         # Logic
 │   │   └── launcher_controller.py
 │   ├── services/            # External interactions
-│   │   └── software_launcher.py
+│   │   ├── software_launcher.py
+│   │   └── steam_session.py
+├── steam_launch.cmd                 # Steam launch-option wrapper
+├── steam_launch.py
 │   ├── utils/               # Configuration loading
 │   │   └── config_loader.py
 │   ├── templates/           # Config templates
@@ -351,6 +366,11 @@ python -m dcc_launcher --log-level DEBUG
 - Verify executable path exists
 - Check environment variable syntax
 - Look for errors in console output
+
+**Steam Painter has no plugin or old library path:**
+- Confirm Launch Options are `"D:\dev\dcc-launcher\steam_launch.cmd" %command%`
+- Launch Painter from the DCC Launcher, not from Steam alone
+- Quit an already-open Painter before launching again
 
 **Projects not showing:**
 - Verify `projects` section in `client.json`

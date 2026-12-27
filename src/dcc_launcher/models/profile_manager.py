@@ -238,7 +238,7 @@ class ProfileManager:
         dcc_tools_dir: Optional[Path] = None,
         usdkit_dir: Optional[Path] = None,
     ) -> Dict[str, str]:
-        """Set PROJECT_DIR and resolve path variables in every value of a merged environment.
+        """Set PROJECT_DIR to the resolved project folder and expand path variables.
         
         Args:
             env_vars: Merged environment with raw values
@@ -250,6 +250,8 @@ class ProfileManager:
         client_dir = self._get_client_directory()
         projects_dir = self._get_projects_directory()
         project_dir = projects_dir / project_name if projects_dir and project_name else None
+        if project_dir:
+            project_dir = project_dir.resolve()
         
         resolved = dict(env_vars)
         if project_dir:
